@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>LA-ONLY</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0a;
+    --bg-card:#141414;
+    --bg-card-hi:#1c1c1c;
+    --line:#262626;
+    --red:#e53e3e;
+    --green:#3ecf6f;
+    --text:#f2f2f0;
+    --text-dim:#8a8a86;
+    --text-faint:#4a4a48;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Mono',monospace;
+    -webkit-font-smoothing:antialiased;
+  }
+  .display{font-family:'Bebas Neue',sans-serif;letter-spacing:0.02em;}
+  #app{max-width:430px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;border-left:1px solid var(--line);border-right:1px solid var(--line);}
+
+  /* ---- Splash ---- */
+  #splash{
+    position:fixed;inset:0;background:#000;z-index:100;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transition:opacity .6s ease;
+  }
+  #splash .word{font-family:'Bebas Neue',sans-serif;font-size:56px;letter-spacing:0.03em;}
+  #splash .word .dash,#splash .word .only{color:var(--red);}
+  #splash .tag{font-size:10px;letter-spacing:0.15em;color:var(--text-dim);margin-top:10px;text-transform:uppercase;}
+  #splash.hide{opacity:0;pointer-events:none;}
+
+  /* ---- Header ---- */
+  header{
+    position:sticky;top:0;z-index:10;
+    background:rgba(10,10,10,0.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+    padding:16px 18px 12px;
+  }
+  header .top-row{display:flex;justify-content:space-between;align-items:baseline;}
+  header .word{font-size:26px;}
+  header .word .accent{color:var(--red);}
+  header .loc{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:5px;}
+  header .loc .dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;}
+  header .subtag{font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.1em;margin-top:2px;}
+
+  /* ---- Pills ---- */
+  .pills{display:flex;gap:6px;overflow-x:auto;padding:12px 18px 4px;scrollbar-width:none;}
+  .pills::-webkit-scrollbar{display:none;}
+  .pill{
+    flex:0 0 auto;padding:6px 12px;border:1px solid var(--line);border-radius:2px;
+    font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);
+    cursor:pointer;white-space:nowrap;transition:all .15s;
+  }
+  .pill.active{background:var(--red);border-color:var(--red);color:#fff;}
+  .pill:hover:not(.active){border-color:#444;color:var(--text);}
+
+  /* ---- Sort row ---- */
+  .sortrow{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);}
+  .sortrow .count{font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.08em;}
+  select#sort{
+    background:transparent;color:var(--text-dim);border:none;font-family:'IBM Plex Mono';
+    font-size:11px;text-transform:uppercase;letter-spacing:.05em;
+  }
+
+  /* ---- Venue list ---- */
+  .venue{
+    border-bottom:1px solid var(--line);padding:14px 18px;cursor:pointer;
+    transition:background .15s;
+  }
+  .venue:hover{background:var(--bg-card);}
+  .venue-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .venue-name{font-family:'Bebas Neue';font-size:22px;letter-spacing:.01em;line-height:1;}
+  .venue-meta{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.06em;margin-top:4px;}
+  .venue-dist{font-size:11px;color:var(--text-dim);text-align:right;flex-shrink:0;}
+  .venue-dist .mi{color:var(--text);font-weight:600;}
+  .tonight{
+    margin-top:8px;padding:8px 10px;background:var(--bg-card-hi);border-left:2px solid var(--red);
+    font-size:11px;line-height:1.5;
+  }
+  .tonight .label{color:var(--red);text-transform:uppercase;letter-spacing:.08em;font-size:9px;display:block;margin-bottom:2px;}
+  .no-event{font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.06em;margin-top:8px;}
+  .venue-tags{display:flex;gap:6px;margin-top:8px;}
+  .tag{font-size:9px;padding:2px 7px;border:1px solid var(--line);color:var(--text-faint);text-transform:uppercase;letter-spacing:.05em;border-radius:2px;}
+  .tag.open{color:var(--green);border-color:var(--green);}
+
+  /* ---- Detail overlay ---- */
+  #detail{
+    position:fixed;inset:0;max-width:430px;margin:0 auto;background:var(--bg);z-index:50;
+    transform:translateX(100%);transition:transform .3s ease;overflow-y:auto;
+  }
+  #detail.open{transform:translateX(0);}
+  .detail-hero{padding:18px;border-bottom:1px solid var(--line);position:relative;}
+  .back-btn{
+    font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;
+    cursor:pointer;margin-bottom:14px;display:inline-block;
+  }
+  .back-btn:before{content:"← ";}
+  .detail-name{font-family:'Bebas Neue';font-size:38px;line-height:1;}
+  .detail-addr{font-size:11px;color:var(--text-dim);margin-top:6px;text-decoration:underline;text-underline-offset:2px;}
+  .detail-row{display:flex;gap:16px;margin-top:10px;font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;}
+
+  .vote-bar{display:flex;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line);}
+  .vote-btn{
+    flex:1;padding:10px;text-align:center;border:1px solid var(--line);border-radius:2px;
+    font-size:11px;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;transition:all .15s;
+  }
+  .vote-btn.up:hover,.vote-btn.up.active{border-color:var(--green);color:var(--green);}
+  .vote-btn.down:hover,.vote-btn.down.active{border-color:var(--red);color:var(--red);}
+
+  .section-label{
+    font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.1em;
+    padding:14px 18px 6px;
+  }
+  .lineup-block{padding:0 18px 10px;font-size:12px;line-height:1.7;color:var(--text-dim);}
+  .lineup-block b{color:var(--text);font-weight:600;}
+
+  .comment{padding:10px 18px;border-bottom:1px solid #1a1a1a;}
+  .comment-head{display:flex;justify-content:space-between;font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.05em;}
+  .comment-body{font-size:12px;margin-top:4px;color:var(--text);}
+  .archive-toggle{
+    margin:10px 18px;font-size:10px;color:var(--text-dim);text-transform:uppercase;
+    letter-spacing:.06em;text-align:center;padding:8px;border:1px dashed var(--line);cursor:pointer;
+  }
+  .comment-input{
+    display:flex;gap:8px;padding:12px 18px;position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  }
+  .comment-input input{
+    flex:1;background:var(--bg-card);border:1px solid var(--line);color:var(--text);
+    padding:9px 10px;font-family:'IBM Plex Mono';font-size:12px;border-radius:2px;
+  }
+  .comment-input button{
+    background:var(--red);color:#fff;border:none;padding:0 14px;font-size:11px;
+    text-transform:uppercase;letter-spacing:.05em;border-radius:2px;cursor:pointer;
+  }
+
+  /* ---- FAB + submit modal ---- */
+  .fab{
+    position:fixed;bottom:20px;right:calc(50% - 215px + 20px);
+    width:52px;height:52px;border-radius:50%;background:var(--red);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:26px;
+    box-shadow:0 4px 16px rgba(229,62,62,.4);cursor:pointer;z-index:20;
+  }
+  @media(max-width:470px){.fab{right:20px;}}
+
+  #modal-bg{
+    position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:60;
+    display:none;align-items:flex-end;justify-content:center;
+  }
+  #modal-bg.open{display:flex;}
+  .modal{
+    width:100%;max-width:430px;background:var(--bg-card);border-top:1px solid var(--line);
+    border-radius:12px 12px 0 0;padding:20px 18px 28px;
+  }
+  .modal h3{font-family:'Bebas Neue';font-size:24px;margin-bottom:14px;}
+  .modal label{font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;display:block;margin:10px 0 4px;}
+  .modal input,.modal select,.modal textarea{
+    width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);
+    padding:10px;font-family:'IBM Plex Mono';font-size:12px;border-radius:2px;
+  }
+  .modal textarea{resize:none;height:60px;}
+  .modal-submit{
+    margin-top:16px;width:100%;background:var(--red);color:#fff;border:none;padding:12px;
+    font-size:12px;text-transform:uppercase;letter-spacing:.08em;border-radius:2px;cursor:pointer;
+  }
+  .modal-close{position:absolute;top:16px;right:18px;color:var(--text-dim);font-size:14px;cursor:pointer;}
+  .modal{position:relative;}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="word display">L<span class="dash">-</span><span class="only">ONLY</span></div>
+  <div class="tag">Locals only. Transplants accepted.</div>
+</div>
+
+<div id="app">
+
+  <header>
+    <div class="top-row">
+      <div class="word display">LA<span class="accent">-</span><span class="accent">ONLY</span></div>
+      <div class="loc"><span class="dot"></span>90042</div>
+    </div>
+    <div class="subtag">Tonight in Los Angeles</div>
+  </header>
+
+  <div class="pills" id="pills">
+    <div class="pill active">All</div>
+    <div class="pill">Highland Park</div>
+    <div class="pill">Glassell Park</div>
+    <div class="pill">Cypress Park</div>
+    <div class="pill">Eagle Rock</div>
+    <div class="pill">Silver Lake</div>
+    <div class="pill">Echo Park</div>
+    <div class="pill">DTLA</div>
+    <div class="pill">Arts District</div>
+  </div>
+
+  <div class="sortrow">
+    <span class="count">6 spots · sorted by nearest</span>
+    <select id="sort">
+      <option>Nearest</option>
+      <option>Has event tonight</option>
+      <option>Top rated</option>
+      <option>Open now</option>
+    </select>
+  </div>
+
+  <div id="list"></div>
+
+</div>
+
+<div class="fab" onclick="openModal()">+</div>
+
+<!-- DETAIL PANEL -->
+<div id="detail">
+  <div id="detail-content"></div>
+</div>
+
+<!-- SUBMIT MODAL -->
+<div id="modal-bg">
+  <div class="modal">
+    <div class="modal-close" onclick="closeModal()">✕ close</div>
+    <h3>Drop tonight's lineup</h3>
+    <label>Venue</label>
+    <select><option>Select a spot...</option><option>Lodge Room</option><option>Zebulon</option><option>Add new spot</option></select>
+    <label>What's happening</label>
+    <textarea placeholder="Who's playing, cover charge, start time..."></textarea>
+    <label>Your handle</label>
+    <input placeholder="@username">
+    <button class="modal-submit">Post it</button>
+  </div>
+</div>
+
+<script>
+const venues = [
+  {name:"Lodge Room", hood:"Highland Park", dist:"0.4 mi", open:true,
+   event:"Okonski + The Mendir Fellowship — doors 8pm, $18",
+   addr:"104 N Ave 56, Highland Park", hours:"8PM – 2AM", cover:"$18",
+   votes:{up:34,down:2}, tags:["Live Music","21+"]},
+  {name:"Zebulon", hood:"Frogtown", dist:"0.9 mi", open:true,
+   event:"Pink Turns Blue — Black Swan US Tour, doors 9pm",
+   addr:"2478 Fletcher Dr, Los Angeles", hours:"7PM – 2AM", cover:"$22",
+   votes:{up:51,down:4}, tags:["Live Music","Bar"]},
+  {name:"Permanent Records Roadhouse", hood:"Glassell Park", dist:"1.2 mi", open:true,
+   event:null, addr:"1906 Cypress Ave, Los Angeles", hours:"5PM – 2AM", cover:"No cover",
+   votes:{up:22,down:1}, tags:["DJ Sets","Vinyl"]},
+  {name:"Gold Line", hood:"Highland Park", dist:"1.4 mi", open:true,
+   event:"Cumbia night w/ DJ Chuey — 10pm, free before 11", addr:"1810 N Broadway, Los Angeles",
+   hours:"6PM – 2AM", cover:"Free b4 11", votes:{up:40,down:0}, tags:["DJ Sets","Patio"]},
+  {name:"Verdugo Bar", hood:"Glassell Park", dist:"1.6 mi", open:false,
+   event:null, addr:"3408 Verdugo Rd, Los Angeles", hours:"Closed Mon", cover:"—",
+   votes:{up:18,down:2}, tags:["Dive Bar"]},
+  {name:"Capri Club", hood:"Atwater Village", dist:"2.1 mi", open:true,
+   event:"Soul 45s night — no cover, spinning til close", addr:"3355 Glendale Blvd, Los Angeles",
+   hours:"5PM – 2AM", cover:"No cover", votes:{up:29,down:1}, tags:["DJ Sets","Cocktails"]},
+];
+
+const comments = [
+  {handle:"@nelababy", time:"9:42 PM", body:"line already wrapping the corner, get here early"},
+  {handle:"@eastsidebound", time:"9:15 PM", body:"$8 wells til 10pm, drinking responsibly (lol)"},
+  {handle:"@vinylonly", time:"8:50 PM", body:"sound guy is actually good tonight"},
+];
+
+function render(){
+  const list = document.getElementById('list');
+  list.innerHTML = venues.map((v,i) => `
+    <div class="venue" onclick="openDetail(${i})">
+      <div class="venue-top">
+        <div>
+          <div class="venue-name">${v.name}</div>
+          <div class="venue-meta">${v.hood}</div>
+        </div>
+        <div class="venue-dist"><span class="mi">${v.dist}</span></div>
+      </div>
+      ${v.event ? `<div class="tonight"><span class="label">Tonight</span>${v.event}</div>` : `<div class="no-event">No lineup posted yet</div>`}
+      <div class="venue-tags">
+        ${v.tags.map(t=>`<span class="tag">${t}</span>`).join('')}
+        <span class="tag ${v.open?'open':''}">${v.open?'Open now':'Closed'}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openDetail(i){
+  const v = venues[i];
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-hero">
+      <div class="back-btn" onclick="closeDetail()">back</div>
+      <div class="detail-name display">${v.name}</div>
+      <a class="detail-addr" href="#">${v.addr}</a>
+      <div class="detail-row"><span>${v.hours}</span><span>${v.cover}</span><span>${v.hood}</span></div>
+    </div>
+    <div class="vote-bar">
+      <div class="vote-btn up active" onclick="toggleVote(this)">▲ Recommend (${v.votes.up})</div>
+      <div class="vote-btn down" onclick="toggleVote(this)">▼ Skip it (${v.votes.down})</div>
+    </div>
+    <div class="section-label">Tonight's lineup</div>
+    <div class="lineup-block">${v.event ? v.event : '<i>Nothing posted yet — be the first to drop it.</i>'}</div>
+    <div class="section-label">Comments · resets at midnight</div>
+    <div id="comments-list">
+      ${comments.map(c=>`
+        <div class="comment">
+          <div class="comment-head"><span>${c.handle}</span><span>${c.time}</span></div>
+          <div class="comment-body">${c.body}</div>
+        </div>`).join('')}
+    </div>
+    <div class="archive-toggle">View past nights →</div>
+    <div class="comment-input">
+      <input placeholder="Drop a comment (280 char max)">
+      <button>Post</button>
+    </div>
+  `;
+  document.getElementById('detail').classList.add('open');
+}
+function closeDetail(){ document.getElementById('detail').classList.remove('open'); }
+function toggleVote(el){
+  el.parentElement.querySelectorAll('.vote-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+function openModal(){ document.getElementById('modal-bg').classList.add('open'); }
+function closeModal(){ document.getElementById('modal-bg').classList.remove('open'); }
+
+document.querySelectorAll('.pill').forEach(p=>{
+  p.addEventListener('click', ()=>{
+    document.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));
+    p.classList.add('active');
+  });
+});
+
+render();
+setTimeout(()=>document.getElementById('splash').classList.add('hide'), 900);
+</script>
+
+</body>
+</html>
