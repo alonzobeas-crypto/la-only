@@ -3,25 +3,27 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #0a0a0a;
+  --bg-card: #141414;
+  --bg-card-hi: #1c1c1c;
+  --line: #262626;
+  --red: #e53e3e;
+  --green: #3ecf6f;
+  --text: #f2f2f0;
+  --text-dim: #8a8a86;
+  --text-faint: #4a4a48;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+.pills::-webkit-scrollbar {
+  display: none;
 }
