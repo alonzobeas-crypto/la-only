@@ -17,9 +17,9 @@ export async function GET(request: NextRequest) {
   const sort = params.get('sort') ?? 'nearest';
 
   const { data: near, error } = await supabase.rpc('venues_near', {
-    lat,
-    lng,
-    radius_km: 40,
+    p_lat: lat,
+    p_lng: lng,
+    p_radius_km: 40,
   });
 
   if (error) {

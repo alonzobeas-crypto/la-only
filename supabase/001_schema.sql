@@ -298,9 +298,9 @@ $$;
 -- venues_near(): PostGIS radius search, nearest-first
 -- ---------------------------------------------------------------------------
 create or replace function public.venues_near(
-  lat double precision,
-  lng double precision,
-  radius_km double precision default 16
+  p_lat double precision,
+  p_lng double precision,
+  p_radius_km double precision default 16
 )
 returns table (
   id uuid,
@@ -327,9 +327,9 @@ as $$
     v.hours,
     v.cover,
     v.tags,
-    ST_Distance(v.geom, ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography) / 1000 as distance_km
+    ST_Distance(v.geom, ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326)::geography) / 1000 as distance_km
   from public.venues v
   where v.approved = true
-    and ST_DWithin(v.geom, ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography, radius_km * 1000)
+    and ST_DWithin(v.geom, ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326)::geography, p_radius_km * 1000)
   order by distance_km asc;
 $$;
