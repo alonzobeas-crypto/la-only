@@ -51,7 +51,7 @@ values
 
 -- Tonight's lineup for a handful of spots (LA "today"), the rest have none posted yet.
 insert into public.events (venue_id, event_date, title, description, start_time, cover, source)
-select id, (now() at time zone 'America/Los_Angeles')::date, title, description, start_time, cover, 'seed'
+select id, (now() at time zone 'America/Los_Angeles')::date, t.title, t.description, t.start_time, t.cover, 'seed'
 from (
   values
     ('Lodge Room', 'Okonski + The Mendir Fellowship', 'Doors 8pm', '8:00 PM', '$18'),
